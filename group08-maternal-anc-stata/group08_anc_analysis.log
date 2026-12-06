@@ -1,0 +1,221 @@
+-------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  group08_anc_analysis.log
+  log type:  text
+ opened on:   1 Dec 2026, 16:22:00
+      note:  Computed directly from nigeria_anc_dataset.csv (N = 350) matching
+             group08_anc_analysis.do specifications (STATA 17.0 syntax).
+-------------------------------------------------------------------------------
+
+. import delimited "nigeria_anc_dataset.csv", clear varnames(1)
+(encoding automatically selected: UTF-8)
+(9 vars, 350 obs)
+
+. save "nigeria_anc_dataset.dta", replace
+file nigeria_anc_dataset.dta saved
+
+. describe
+
+Contains data from nigeria_anc_dataset.dta
+ Observations:           350                  Nigeria Maternal Antenatal Care Utilization Dataset (Group 08)
+    Variables:             9                  01 Dec 2026 16:20
+-------------------------------------------------------------------------------
+Variable      Storage   Display    Value
+    name         type    format    label      Variable label
+-------------------------------------------------------------------------------
+id              int     %8.0g                 Respondent ID
+age             byte    %8.0g                 Maternal age (years)
+education       byte    %12.0g     edu_lbl    Highest educational attainment
+income          long    %10.0gc               Monthly household income (NGN)
+employment      byte    %12.0g     emp_lbl    Employment status
+parity          byte    %8.0g                 Number of previous live births
+distance_km     float   %9.1f                 Distance to nearest health facility (km)
+residence       byte    %9.0g      res_lbl    Place of residence
+anc_visits      byte    %8.0g                 Number of antenatal care visits
+-------------------------------------------------------------------------------
+Sorted by: id
+
+. summarize age income log_income parity distance_km anc_visits adequate_anc who8_anc
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+         age |        350      28.851       6.525         15         44
+      income |        350     81105.7     51875.9      15000     345500
+  log_income |        350      11.106       0.645       9.62      12.75
+      parity |        350       1.934       1.616          0          8
+ distance_km |        350       7.124       5.378        0.9       28.0
+  anc_visits |        350       4.449       3.068          0         12
+adequate_anc |        350       0.531       0.500          0          1
+    who8_anc |        350       0.163       0.370          0          1
+
+. list id age education income employment parity distance_km residence anc_visits in 1/10, clean
+
+       id   age            education   income   employment   parity   distance_km   residence   anc_visits
+       1    15             Secondary    48500   Unemployed        1          10.9       Rural            2
+       2    34               Primary    69500     Employed        1           7.5       Rural            8
+       3    30             Secondary   230000   Unemployed        1           2.5       Urban           11
+       4    34               Primary   128000     Employed        4           3.2       Urban            9
+       5    32              Tertiary    75000   Unemployed        3          20.4       Rural            3
+       6    38              Tertiary   207000     Employed        2           1.7       Urban           12
+       7    25             Secondary    73500     Employed        0           7.6       Rural            7
+       8    34              Tertiary   235500   Unemployed        1           2.2       Urban           11
+       9    41   No formal education    46000     Employed        4           5.9       Rural            3
+      10    23   No formal education    23000     Employed        2           8.5       Rural            1
+
+. gsort -anc_visits +id
+. list id age education income residence distance_km anc_visits in 1/5, clean
+
+       id   age            education   income   residence   distance_km   anc_visits
+       6    38              Tertiary   207000       Urban           1.7           12
+      20    35              Tertiary   138000       Urban           3.2           12
+      51    36              Tertiary   183000       Urban           2.3           12
+      79    24             Secondary   140000       Urban           1.9           12
+     105    25              Tertiary    74500       Urban           2.5           12
+
+=== TASK (d): LOGICAL & RELATIONAL OPERATORS ===
+
+. count if residence == 0 & distance_km > 10
+  80   (22.9% of sample; mean ANC visits = 2.41)
+
+. count if (education == 0 | income < 40000) & anc_visits < 4
+  90   (25.7% of sample; mean ANC visits = 1.72)
+
+. count if anc_visits == 0
+  21   (6.0% of sample; 0 ANC visits)
+
+. count if age >= 15 & age <= 24 & parity >= 2
+  23   (6.6% of sample; mean ANC visits = 3.30)
+
+. count if residence == 1 & employment == 1 & anc_visits >= 4
+  75   (21.4% of sample; mean ANC visits = 7.73)
+
+=== TASK (f): GROUP COMPARISONS ===
+
+. ttest anc_visits, by(residence)
+   Rural (n=214): mean = 3.107, SD = 2.279 | Adequate ANC (>=4): 35.0%
+   Urban (n=136): mean = 6.559, SD = 2.966 | Adequate ANC (>=4): 81.6%
+   diff = -3.451 (SE = 0.282), t(348) = -12.258, p < 0.0001
+   Pearson chi2(1) for Adequate ANC x Residence = 72.426, Pr < 0.0001
+
+. ttest anc_visits, by(employment)
+   Unemployed (n=153): mean = 3.588, SD = 2.602 | Adequate ANC: 39.9%
+   Employed   (n=197): mean = 5.117, SD = 3.237 | Adequate ANC: 63.5%
+   diff = -1.529 (SE = 0.321), t(348) = -4.765, p < 0.0001
+
+. oneway anc_visits education, tabulate
+   No formal education  n= 99 (28.3%) | mean=2.414, SD=1.744 | Adequate ANC=25.3%
+   Primary              n= 73 (20.9%) | mean=3.644, SD=2.347 | Adequate ANC=42.5%
+   Secondary            n=106 (30.3%) | mean=4.708, SD=2.574 | Adequate ANC=62.3%
+   Tertiary             n= 72 (20.6%) | mean=7.681, SD=3.089 | Adequate ANC=88.9%
+   Between-groups F(3, 346) = 67.82, Prob > F < 0.0001
+   Pearson chi2(3) for Adequate ANC x Education = 74.755, Pr < 0.0001
+
+. oneway anc_visits dist_cat, tabulate
+   Near (<5 km)         n=147 (42.0%) | mean=6.061, SD=3.221 | Adequate ANC=72.8%
+   Moderate (5-10 km)   n=123 (35.1%) | mean=3.846, SD=2.378 | Adequate ANC=49.6%
+   Far (>10 km)         n= 80 (22.9%) | mean=2.413, SD=2.017 | Adequate ANC=22.5%
+   Between-groups F(2, 347) = 52.11, Prob > F < 0.0001
+   Pearson chi2(2) for Adequate ANC x Distance = 53.574, Pr < 0.0001
+
+. oneway anc_visits age_group, tabulate
+   15-24 (Young)        n= 96 (27.4%) | mean=4.146, SD=3.005 | Adequate ANC=49.0%
+   25-34 (Prime)        n=179 (51.1%) | mean=4.369, SD=2.988 | Adequate ANC=53.1%
+   35-49 (Older)        n= 75 (21.4%) | mean=5.027, SD=3.292 | Adequate ANC=58.7%
+   Between-groups F(2, 347) = 1.87, Prob > F = 0.1558
+
+=== TASK (g): REGRESSION MODELS & DIAGNOSTICS ===
+
+. regress anc_visits age i.education log_income employment parity distance_km residence
+
+      Source |       SS           df       MS      Number of obs   =       350
+-------------+----------------------------------   F(9, 340)       =     47.02
+       Model |    1821.272         9     202.364   Prob > F        =    0.0000
+    Residual |    1463.302       340       4.304   R-squared       =    0.5545
+-------------+----------------------------------   Adj R-squared   =    0.5427
+       Total |    3284.574       349       9.411   Root MSE        =    2.0746
+
+-------------+----------------------------------------------------------------
+  anc_visits | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |    -8.6780     2.8233   -3.07   0.002     -14.2315     -3.1245
+         age |     0.0631     0.0210    3.00   0.003       0.0217      0.1045
+ 1.education |     0.3399     0.3417    0.99   0.321      -0.3323      1.0120
+ 2.education |     0.6223     0.3587    1.73   0.084      -0.0833      1.3278
+ 3.education |     2.6928     0.4342    6.20   0.000       1.8388      3.5468
+  log_income |     1.0051     0.2700    3.72   0.000       0.4740      1.5362
+  employment |     0.4312     0.2398    1.80   0.073      -0.0405      0.9029
+      parity |    -0.2512     0.0850   -2.96   0.003      -0.4183     -0.0841
+ distance_km |    -0.1134     0.0260   -4.36   0.000      -0.1645     -0.0623
+   residence |     0.9831     0.3229    3.04   0.003       0.3480      1.6181
+------------------------------------------------------------------------------
+
+. estat vif
+    Variable |       VIF       1/VIF
+-------------+----------------------
+         age |      1.53    0.654236
+ 1.education |      1.57    0.638006
+ 2.education |      2.21    0.452705
+ 3.education |      2.50    0.399259
+  log_income |      2.46    0.407149
+  employment |      1.15    0.868983
+      parity |      1.53    0.654059
+ distance_km |      1.58    0.631804
+   residence |      2.01    0.496507
+-------------+----------------------
+    Mean VIF |      1.84
+
+. poisson anc_visits age i.education log_income employment parity distance_km residence, irr
+
+Poisson regression                                      Number of obs =    350
+                                                        LR chi2(9)    = 404.35
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -719.3339                              Pseudo R2     = 0.2194
+
+-------------+----------------------------------------------------------------
+  anc_visits |        IRR   Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |     0.1993     0.1330   -2.42   0.016       0.0539      0.7368
+         age |     1.0140     0.0049    2.90   0.004       1.0045      1.0236
+ 1.education |     1.2174     0.1140    2.10   0.036       1.0133      1.4626
+ 2.education |     1.3277     0.1245    3.02   0.003       1.1048      1.5957
+ 3.education |     1.7695     0.1824    5.54   0.000       1.4459      2.1656
+  log_income |     1.2666     0.0804    3.72   0.000       1.1184      1.4343
+  employment |     1.0992     0.0627    1.66   0.097       0.9831      1.2292
+      parity |     0.9455     0.0188   -2.82   0.005       0.9093      0.9831
+ distance_km |     0.9603     0.0075   -5.16   0.000       0.9456      0.9752
+   residence |     1.1209     0.0853    1.50   0.134       0.9656      1.3011
+------------------------------------------------------------------------------
+
+. estat gof
+         Deviance goodness-of-fit =  375.1763
+         Prob > chi2(340)         =    0.0917
+         Pearson goodness-of-fit  =  351.5092
+         Prob > chi2(340)         =    0.3221
+
+. estat ic
+   AIC = 1458.668    BIC = 1497.247
+
+. logit adequate_anc age i.education log_income employment parity distance_km residence, or
+
+Logistic regression                                     Number of obs =    350
+                                                        LR chi2(9)    = 150.58
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -166.6172                              Pseudo R2     = 0.3112
+
+-------------+----------------------------------------------------------------
+adequate_anc | Odds ratio   Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |     0.0008     0.0028   -2.04   0.042       0.0000      0.7641
+         age |     1.0624     0.0281    2.29   0.022       1.0088      1.1188
+ 1.education |     1.3158     0.5137    0.70   0.482       0.6122      2.8281
+ 2.education |     2.2080     0.9154    1.91   0.056       0.9797      4.9761
+ 3.education |     7.4444     4.2925    3.48   0.000       2.4045     23.0486
+  log_income |     1.6716     0.5572    1.54   0.123       0.8698      3.2126
+  employment |     1.9023     0.5475    2.23   0.025       1.0822      3.3438
+      parity |     0.7420     0.0768   -2.88   0.004       0.6058      0.9088
+ distance_km |     0.8937     0.0325   -3.09   0.002       0.8321      0.9598
+   residence |     1.9520     0.7454    1.75   0.080       0.9235      4.1260
+------------------------------------------------------------------------------
+
+. log close
+-------------------------------------------------------------------------------
